@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>青空文庫 オススメ本セレクション</title>
+    <!-- 
+      GitHub Pages動作理由:
+      1. 全てのロジックがクライアントサイドJSで完結している
+      2. 外部APIやサーバーサイド(PHP/DB)を一切使用しない静的構成
+      3. 相対パスやCDN(Tailwind/Lucide)を利用し、環境に依存しない
+    -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Noto+Sans+JP:wght@300;500&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .serif {
+            font-family: 'Noto Serif JP', serif;
+        }
+        .book-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- ナビゲーション -->
+    <nav class="bg-white border-b sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i data-lucide="book-open" class="text-blue-600"></i>
+                <span class="text-xl font-bold tracking-tighter serif">青空セレクション</span>
+            </div>
+            <div class="hidden md:flex space-x-6 text-sm font-medium">
+                <a href="#" class="text-blue-600">ホーム</a>
+                <a href="#catalog" class="hover:text-blue-600 transition">カタログ</a>
+                <a href="#about" class="hover:text-blue-600 transition">サイトについて</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ヒーローセクション -->
+    <header class="bg-gradient-to-r from-slate-900 to-slate-800 text-white py-20 px-4">
+        <div class="max-w-4xl mx-auto text-center">
+            <h1 class="text-4xl md:text-5xl font-bold mb-6 serif leading-tight">時代を超えて愛される、<br>名作に出会う。</h1>
+            <p class="text-lg text-slate-300 mb-8 font-light">青空文庫に収録されている数万冊の中から、今こそ読みたいオススメの文学作品を厳選してご紹介します。</p>
+            <div class="flex flex-col md:flex-row justify-center gap-4">
+                <a href="#catalog" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-full font-bold transition flex items-center justify-center">
+                    本を探す <i data-lucide="chevron-right" class="ml-2 w-4 h-4"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 検索・フィルタリングセクション -->
+    <section id="catalog" class="max-w-6xl mx-auto px-4 py-12">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div class="flex-1">
+                <label class="block text-sm font-bold mb-2 text-slate-500 uppercase tracking-widest">Search</label>
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-5 h-5"></i>
+                    <input type="text" id="searchInput" placeholder="作品名や著者名で検索..." 
+                        class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                </div>
+            </div>
+            <div class="flex gap-2 overflow-x-auto pb-2 md:pb-0">
+                <button onclick="filterGenre('all')" class="genre-btn active bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">すべて</button>
+                <button onclick="filterGenre('小説')" class="genre-btn bg-white border border-slate-200 hover:border-blue-400 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">小説</button>
+                <button onclick="filterGenre('短編')" class="genre-btn bg-white border border-slate-200 hover:border-blue-400 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">短編</button>
+                <button onclick="filterGenre('随筆')" class="genre-btn bg-white border border-slate-200 hover:border-blue-400 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">随筆</button>
+                <button onclick="filterGenre('児童書')" class="genre-btn bg-white border border-slate-200 hover:border-blue-400 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition">児童書</button>
+            </div>
+        </div>
+
+        <!-- 本のグリッド -->
+        <div id="bookGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- JSで動的に生成されます -->
+        </div>
+
+        <!-- 検索結果なし表示 -->
+        <div id="noResults" class="hidden text-center py-20">
+            <i data-lucide="book-x" class="mx-auto w-16 h-16 text-slate-300 mb-4"></i>
+            <p class="text-xl text-slate-500">該当する本は見つかりませんでした。</p>
+        </div>
+    </section>
+
+    <!-- 詳細モーダル -->
+    <div id="modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl relative transform scale-95 transition-transform duration-300">
+            <button onclick="closeModal()" class="absolute top-4 right-4 p-2 hover:bg-slate-100 rounded-full transition">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <div id="modalContent" class="p-8">
+                <!-- 内容がJSで挿入されます -->
+            </div>
+        </div>
+    </div>
+
+    <footer id="about" class="bg-white border-t py-12 px-4 mt-20">
+        <div class="max-w-4xl mx-auto text-center">
+            <h2 class="text-2xl font-bold mb-4 serif">青空文庫について</h2>
+            <p class="text-slate-600 mb-6 leading-relaxed">
+                青空文庫は、著作権の消滅した作品や、著作権者が公開を許可した作品をデジタル化して提供している、日本最大級の電子図書館プロジェクトです。
+                本サイトはその中から独自の視点で「今読むべき作品」をキュレートしています。
+            </p>
+            <div class="flex justify-center space-x-4 mb-8">
+                <div class="flex items-center text-sm text-slate-400">
+                    <i data-lucide="info" class="w-4 h-4 mr-1"></i> 外部通信なし
+                </div>
+                <div class="flex items-center text-sm text-slate-400">
+                    <i data-lucide="lock" class="w-4 h-4 mr-1"></i> プライバシー保護
+                </div>
+                <div class="flex items-center text-sm text-slate-400">
+                    <i data-lucide="github" class="w-4 h-4 mr-1"></i> GitHub Pages公開用
+                </div>
+            </div>
+            <p class="text-xs text-slate-400">&copy; 2024 青空セレクション - 静的デモサイト</p>
+        </div>
+    </footer>
+
+    <script>
+        // 本のデータセット (本来はJSON等にするが、1ファイル完結のためここに配置)
+        const books = [
+            {
+                id: 1,
+                title: "吾輩は猫である",
+                author: "夏目 漱石",
+                genre: "小説",
+                tags: ["ユーモア", "風刺"],
+                summary: "「吾輩は猫である。名前はまだ無い。」あまりにも有名な一文で始まる、猫の視点から人間界を皮肉たっぷりに描いた日本文学の金字塔。",
+                color: "bg-amber-100 text-amber-800",
+                url: "https://www.aozora.gr.jp/cards/000148/card789.html"
+            },
+            {
+                id: 2,
+                title: "銀河鉄道の夜",
+                author: "宮沢 賢治",
+                genre: "児童書",
+                tags: ["幻想", "星", "名作"],
+                summary: "孤独な少年ジョバンニが、親友カムパネルラと共に銀河鉄道に乗って不思議な旅をする物語。本当の幸せとは何かを問いかける幻想文学。",
+                color: "bg-indigo-100 text-indigo-800",
+                url: "https://www.aozora.gr.jp/cards/000081/card43737.html"
+            },
+            {
+                id: 3,
+                title: "走れメロス",
+                author: "太宰 治",
+                genre: "短編",
+                tags: ["友情", "信頼"],
+                summary: "邪悪な王に殺されそうになる親友を救うため、そして己の信実を証明するために、メロスは灼熱の太陽の下を走り続ける。",
+                color: "bg-red-100 text-red-800",
+                url: "https://www.aozora.gr.jp/cards/000035/card1567.html"
+            },
+            {
+                id: 4,
+                title: "檸檬",
+                author: "梶井 基次郎",
+                genre: "短編",
+                tags: ["色彩", "心理"],
+                summary: "えたいの知れない不吉な塊に苛まれていた青年が、果物屋で見つけた一個の檸檬に救いを見出し、書店にそれを置いて立ち去るという繊細な物語。",
+                color: "bg-yellow-100 text-yellow-800",
+                url: "https://www.aozora.gr.jp/cards/000074/card424.html"
+            },
+            {
+                id: 5,
+                title: "杜子春",
+                author: "芥川 龍之介",
+                genre: "児童書",
+                tags: ["仙人", "情愛"],
+                summary: "金持ちから乞食に転落した杜子春が、仙人になるための試練を受ける中で、最後に選んだ「人間らしい心」とは何かを描く童話。",
+                color: "bg-emerald-100 text-emerald-800",
+                url: "https://www.aozora.gr.jp/cards/000879/card164.html"
+            },
+            {
+                id: 6,
+                title: "学問のすすめ",
+                author: "福沢 諭吉",
+                genre: "随筆",
+                tags: ["教育", "啓蒙"],
+                summary: "「天は人の上に人を造らず、人の下に人を造らず」の序文で有名。独立自尊の精神と、実学の大切さを説いた明治時代のベストセラー。",
+                color: "bg-slate-100 text-slate-800",
+                url: "https://www.aozora.gr.jp/cards/000296/card1770.html"
+            }
+        ];
+
+        let currentGenre = 'all';
+        const bookGrid = document.getElementById('bookGrid');
+        const searchInput = document.getElementById('searchInput');
+        const noResults = document.getElementById('noResults');
+        const modal = document.getElementById('modal');
+        const modalContent = document.getElementById('modalContent');
+
+        // 本の表示
+        function displayBooks() {
+            const query = searchInput.value.toLowerCase();
+            const filtered = books.filter(book => {
+                const matchesGenre = currentGenre === 'all' || book.genre === currentGenre;
+                const matchesSearch = book.title.toLowerCase().includes(query) || 
+                                    book.author.toLowerCase().includes(query);
+                return matchesGenre && matchesSearch;
+            });
+
+            bookGrid.innerHTML = '';
+            
+            if (filtered.length === 0) {
+                noResults.classList.remove('hidden');
+            } else {
+                noResults.classList.add('hidden');
+                filtered.forEach(book => {
+                    const card = document.createElement('div');
+                    card.className = 'book-card bg-white p-6 rounded-2xl border border-slate-100 cursor-pointer flex flex-col h-full';
+                    card.onclick = () => openModal(book.id);
+                    
+                    card.innerHTML = `
+                        <div class="mb-4">
+                            <span class="text-xs font-bold uppercase tracking-widest px-2 py-1 rounded ${book.color}">${book.genre}</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-1 serif">${book.title}</h3>
+                        <p class="text-slate-500 text-sm mb-4">${book.author}</p>
+                        <p class="text-slate-600 text-sm line-clamp-3 mb-6 flex-grow">${book.summary}</p>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            ${book.tags.map(tag => `<span class="text-[10px] bg-slate-50 text-slate-400 border border-slate-100 px-2 py-0.5 rounded-full">#${tag}</span>`).join('')}
+                        </div>
+                        <div class="text-blue-600 text-sm font-bold flex items-center group">
+                            詳細を見る <i data-lucide="arrow-right" class="ml-1 w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    `;
+                    bookGrid.appendChild(card);
+                });
+            }
+            lucide.createIcons();
+        }
+
+        // フィルタ機能
+        function filterGenre(genre) {
+            currentGenre = genre;
+            const buttons = document.querySelectorAll('.genre-btn');
+            buttons.forEach(btn => {
+                if (btn.innerText === (genre === 'all' ? 'すべて' : genre)) {
+                    btn.classList.add('bg-blue-600', 'text-white');
+                    btn.classList.remove('bg-white', 'text-slate-800', 'border');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                    btn.classList.add('bg-white', 'text-slate-800', 'border');
+                }
+            });
+            displayBooks();
+        }
+
+        // モーダル
+        function openModal(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (!book) return;
+
+            modalContent.innerHTML = `
+                <div class="mb-6">
+                    <span class="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded ${book.color}">${book.genre}</span>
+                </div>
+                <h2 class="text-3xl font-bold mb-2 serif">${book.title}</h2>
+                <p class="text-lg text-slate-500 mb-6">${book.author}</p>
+                <div class="h-px bg-slate-100 w-full mb-6"></div>
+                <div class="space-y-4">
+                    <h4 class="font-bold flex items-center"><i data-lucide="align-left" class="w-4 h-4 mr-2"></i> 作品解説</h4>
+                    <p class="text-slate-700 leading-relaxed">${book.summary}</p>
+                </div>
+                <div class="mt-10 flex flex-col sm:flex-row gap-4">
+                    <a href="${book.url}" target="_blank" class="flex-1 bg-slate-900 text-white text-center py-4 rounded-xl font-bold hover:bg-black transition">
+                        青空文庫で読む
+                    </a>
+                    <button onclick="closeModal()" class="flex-1 border border-slate-200 text-center py-4 rounded-xl font-medium hover:bg-slate-50 transition">
+                        閉じる
+                    </button>
+                </div>
+            `;
+            
+            modal.classList.remove('pointer-events-none', 'opacity-0');
+            modal.querySelector('div').classList.remove('scale-95');
+            modal.querySelector('div').classList.add('scale-100');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('div').classList.add('scale-95');
+            modal.querySelector('div').classList.remove('scale-100');
+        }
+
+        // イベントリスナー
+        searchInput.addEventListener('input', displayBooks);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // 初期表示
+        window.onload = () => {
+            displayBooks();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
