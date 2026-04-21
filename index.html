@@ -148,7 +148,7 @@
     </footer>
 
     <script>
-        // 本のデータセット (本来はJSON等にするが、1ファイル完結のためここに配置)
+        // 本のデータセット
         const books = [
             {
                 id: 1,
@@ -293,8 +293,8 @@
                     <p class="text-slate-700 leading-relaxed">${book.summary}</p>
                 </div>
                 <div class="mt-10 flex flex-col sm:flex-row gap-4">
-                    <a href="${book.url}" target="_blank" class="flex-1 bg-slate-900 text-white text-center py-4 rounded-xl font-bold hover:bg-black transition">
-                        青空文庫で読む
+                    <a href="${book.url}" target="_blank" rel="noopener noreferrer" class="flex-1 bg-slate-900 text-white text-center py-4 rounded-xl font-bold hover:bg-black transition flex items-center justify-center">
+                        青空文庫で読む <i data-lucide="external-link" class="ml-2 w-4 h-4"></i>
                     </a>
                     <button onclick="closeModal()" class="flex-1 border border-slate-200 text-center py-4 rounded-xl font-medium hover:bg-slate-50 transition">
                         閉じる
